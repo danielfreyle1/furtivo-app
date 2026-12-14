@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}Configuración inicial · Furtivo{% endblock %}
+{% block contenido %}
+<form method="post" action="/configuracion-inicial" class="caja-estrecha">
+  <h1>Crear el primer administrador</h1>
+  <p class="nota">Solo se hace una vez. Después podrás crear usuarios de caja y cocina.</p>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <label>Nombre <input name="nombre" required autofocus></label>
+  <label>PIN (4 a 8 números) <input type="password" name="pin" inputmode="numeric" required></label>
+  <button>Crear y entrar</button>
+</form>
+{% endblock %}

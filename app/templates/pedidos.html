@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}Pedidos · Furtivo{% endblock %}
+{% block contenido %}
+<h1>Historial de pedidos</h1>
+<form method="get" class="en-linea">
+  <label>Desde <input type="date" name="desde" value="{{ f.desde }}"></label>
+  <label>Hasta <input type="date" name="hasta" value="{{ f.hasta }}"></label>
+  <select name="tipo"><option value="">Todos los tipos</option>{% for t in tipos %}<option {% if t == f.tipo %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+  <select name="estado"><option value="">Todos los estados</option>{% for e in estados %}<option {% if e == f.estado %}selected{% endif %}>{{ e }}</option>{% endfor %}</select>
+  <input name="cliente" value="{{ f.cliente }}" placeholder="Cliente">
+  <button>Filtrar</button>
+</form>
+<p class="nota">{{ total }} pedidos · {{ suma | pesos }} en total</p>
+<table>
+  <thead><tr><th>N.º</th><th>Fecha y hora</th><th>Tipo</th><th>Estado</th><th>Cliente</th><th>Total</th><th>Origen</th></tr></thead>
+  <tbody>
+  {% for p, c in filas %}
+    <tr>
+      <td><a href="/pedidos/{{ p.id }}">{{ p.numero }}</a></td>
+      <td>{{ p.fecha_hora.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td>{{ p.tipo }}</td><td>{{ p.estado }}</td>
+      <td>{{ c.nombre if c else '—' }}</td>
+      <td>{{ p.total | pesos }}</td><td>{{ p.origen }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="nota">Sin pedidos. Llegarán con el importador del CRM y con la caja (Fase 1C).</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if paginas > 1 %}<p class="nota">Página {{ pagina }} de {{ paginas }}</p>{% endif %}
+{% endblock %}

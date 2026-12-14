@@ -17,3 +17,20 @@ td a { color:var(--tinta); }
 .tarjeta span { display:block; color:var(--suave); font-size:.85rem; }
 .tarjeta b { font-size:1.3rem; }
 .nota { color:var(--suave); font-size:.85rem; }
+h2 { font-size:1.1rem; margin:1.5rem 0 .5rem; }
+header .usuario { margin-left:auto; color:var(--suave); }
+input, select, button { font:inherit; padding:.45rem .6rem; border:1px solid var(--linea); border-radius:4px; background:#fff; }
+button { background:var(--acento); color:#fff; border-color:var(--acento); cursor:pointer; }
+button.secundario { background:#fff; color:var(--tinta); border-color:var(--linea); }
+.caja-estrecha { display:flex; flex-direction:column; gap:.75rem; max-width:380px; }
+.caja-estrecha label { display:flex; flex-direction:column; gap:.25rem; }
+label.check { flex-direction:row !important; align-items:center; gap:.4rem; }
+.en-linea { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin:.75rem 0; }
+.formularios { display:flex; flex-direction:column; gap:.25rem; margin-bottom:1rem; }
+.opciones { display:flex; flex-wrap:wrap; gap:.5rem; }
+.opciones label { border:1px solid var(--linea); background:#fff; padding:.6rem .9rem; border-radius:6px; cursor:pointer; }
+.error { color:#a11; }
+.buscador { width:100%; max-width:420px; margin-bottom:.75rem; }
+tr.inactivo td { color:var(--suave); }
+.aviso { background:#eef6ea; border:1px solid #cfe3c4; padding:.5rem .75rem; border-radius:4px; }
+pre.registro { background:#fff; border:1px solid var(--linea); padding:.75rem; max-height:360px; overflow:auto; font-size:.8rem; }

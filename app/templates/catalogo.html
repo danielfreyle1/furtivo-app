@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulo %}Catálogo · Furtivo{% endblock %}
+{% block contenido %}
+<h1>Catálogo</h1>
+<div class="formularios">
+  <form method="post" action="/catalogo/productos" class="en-linea">
+    <b>Nuevo producto</b>
+    <input name="nombre" placeholder="Nombre" required>
+    <input name="precio" placeholder="Precio" inputmode="numeric" required>
+    <select name="categoria_id">
+      <option value="">Sin categoría</option>
+      {% for c in categorias %}<option value="{{ c.id }}">{{ c.nombre }}</option>{% endfor %}
+    </select>
+    <button>Agregar</button>
+  </form>
+  <form method="post" action="/catalogo/categorias" class="en-linea">
+    <b>Nueva categoría</b>
+    <input name="nombre" placeholder="Ej. Perros, Bebidas" required>
+    <input name="impresora_destino" placeholder="Impresora (opcional)">
+    <button>Agregar</button>
+  </form>
+</div>
+
+{% for c in categorias + [None] %}
+  {% set lista = por_categoria.get(c.id if c else None, []) %}
+  {% if c or lista %}
+  <h2>{{ c.nombre if c else 'Sin categoría' }}{% if c and c.impresora_destino %} <small class="nota">→ {{ c.impresora_destino }}</small>{% endif %}</h2>
+  <table>
+    <thead><tr><th>Producto</th><th>Precio</th><th>Estado</th></tr></thead>
+    <tbody>
+    {% for p in lista %}
+      <tr class="{{ '' if p.activo else 'inactivo' }}">
+        <td><a href="/catalogo/productos/{{ p.id }}">{{ p.nombre }}</a></td>
+        <td>{{ p.precio | pesos }}</td>
+        <td>{{ 'Activo' if p.activo else 'Inactivo' }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="3" class="nota">Sin productos todavía.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+{% endfor %}
+{% endblock %}

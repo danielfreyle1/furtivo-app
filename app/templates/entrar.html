@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Entrar · Furtivo{% endblock %}
+{% block contenido %}
+<form method="post" action="/entrar" class="caja-estrecha">
+  <h1>¿Quién eres?</h1>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <div class="opciones">
+  {% for u in usuarios %}
+    <label><input type="radio" name="usuario_id" value="{{ u.id }}" required {% if loop.first and usuarios|length == 1 %}checked{% endif %}> {{ u.nombre }}</label>
+  {% endfor %}
+  </div>
+  <label>PIN <input type="password" name="pin" inputmode="numeric" autocomplete="off" required autofocus></label>
+  <button>Entrar</button>
+</form>
+{% endblock %}

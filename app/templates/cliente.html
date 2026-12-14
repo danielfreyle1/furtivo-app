@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}{{ c.nombre }} · Furtivo{% endblock %}
+{% block contenido %}
+<p><a href="/clientes">← Clientes</a></p>
+<h1>{{ c.nombre }}</h1>
+<form method="post" action="/clientes/{{ c.id }}" class="caja-estrecha">
+  <label>Nombre <input name="nombre" value="{{ c.nombre }}" required></label>
+  <label>Teléfono <input name="telefono" value="{{ c.telefono or '' }}" inputmode="tel"></label>
+  <label>Dirección <input name="direccion" value="{{ c.direccion or '' }}"></label>
+  <label>Documento <input name="documento" value="{{ c.documento or '' }}"></label>
+  <label class="check"><input type="checkbox" name="consentimiento" value="si" {% if c.consentimiento_datos %}checked{% endif %}> Autoriza tratamiento de datos (Ley 1581)</label>
+  <button>Guardar</button>
+</form>
+{% endblock %}

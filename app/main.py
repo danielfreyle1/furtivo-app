@@ -1,42 +1,39 @@
-"""Punto de entrada de la app web. Arranque: `python -m uvicorn app.main:app --host 0.0.0.0 --port 8000`."""
+"""Punto de entrada de la app web.
+
+Arranque: `python -m uvicorn app.main:app --host 0.0.0.0 --port 8000`
+"""
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.exceptions import HTTPException
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
-from sqlmodel import Session
+from starlette.middleware.sessions import SessionMiddleware
 
-from app import finanzas
-from app.db import obtener_sesion
+from app.mantenimiento import configurar_registro
+from app.rutas import acceso, catalogo, clientes, finanzas, mantenimiento, pedidos, usuarios
+from app.seguridad import NoAutenticado, clave_secreta, requiere, usuario_actual
+from app.web import pesos, render  # noqa: F401  (pesos se reexporta para pruebas)
 
-CARPETA = Path(__file__).parent
 app = FastAPI(title="Furtivo")
-app.mount("/static", StaticFiles(directory=CARPETA / "static"), name="static")
-plantillas = Jinja2Templates(directory=CARPETA / "templates")
+app.add_middleware(SessionMiddleware, secret_key=clave_secreta(), session_cookie="furtivo",
+                   max_age=60 * 60 * 14, same_site="lax")
+app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
+configurar_registro()
+for r in (acceso, finanzas, catalogo, clientes, pedidos, usuarios, mantenimiento):
+    app.include_router(r.router)
 
 
-def pesos(valor) -> str:
-    if valor is None:
-        return "—"
-    signo = "-" if valor < 0 else ""
-    return signo + "$" + f"{abs(round(valor)):,}".replace(",", ".")
+@app.exception_handler(NoAutenticado)
+def _no_autenticado(request: Request, exc: NoAutenticado):
+    return RedirectResponse("/entrar", 303)
 
 
-def porcentaje(valor) -> str:
-    return "—" if valor is None else f"{valor * 100:.1f} %".replace(".", ",")
-
-
-MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
-         "septiembre", "octubre", "noviembre", "diciembre"]
-
-
-def nombre_mes(mes: str) -> str:
-    anio, m = mes.split("-")
-    return f"{MESES[int(m) - 1].capitalize()} {anio}"
-
-
-plantillas.env.filters.update(pesos=pesos, porcentaje=porcentaje, nombre_mes=nombre_mes)
+@app.exception_handler(HTTPException)
+def _error(request: Request, exc: HTTPException):
+    respuesta = render(request, "error.html", codigo=exc.status_code, mensaje=exc.detail)
+    respuesta.status_code = exc.status_code
+    return respuesta
 
 
 @app.get("/salud")
@@ -45,18 +42,11 @@ def salud():
 
 
 @app.get("/")
-def inicio():
-    return RedirectResponse("/finanzas")
+def inicio(usuario=Depends(usuario_actual)):
+    return RedirectResponse(acceso.INICIO_POR_ROL.get(usuario.rol, "/finanzas"), 303)
 
 
-@app.get("/finanzas", response_class=HTMLResponse)
-def finanzas_resumen(request: Request, sesion: Session = Depends(obtener_sesion)):
-    resumenes = [finanzas.resumen_periodo(sesion, m) for m in reversed(finanzas.meses_con_datos(sesion))]
-    return plantillas.TemplateResponse(request, "finanzas.html", {"resumenes": resumenes})
-
-
-@app.get("/finanzas/{mes}", response_class=HTMLResponse)
-def finanzas_mes(mes: str, request: Request, sesion: Session = Depends(obtener_sesion)):
-    resumen = finanzas.resumen_periodo(sesion, mes)
-    repartos = finanzas.calcular_repartos(sesion, mes)
-    return plantillas.TemplateResponse(request, "finanzas_mes.html", {"r": resumen, "repartos": repartos})
+@app.get("/cocina")
+def cocina(request: Request, usuario=Depends(requiere("cocina"))):
+    # La pantalla de comandas llega en la Fase 1C
+    return render(request, "error.html", codigo=200, mensaje="La pantalla de comandas estará lista en la Fase 1C.")

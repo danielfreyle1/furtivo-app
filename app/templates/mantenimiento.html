@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block titulo %}Mantenimiento · Furtivo{% endblock %}
+{% block contenido %}
+<h1>Mantenimiento</h1>
+{% if aviso %}<p class="aviso">{{ aviso }}</p>{% endif %}
+
+<h2>Respaldos</h2>
+<form method="post" action="/mantenimiento/respaldar"><button>Crear respaldo ahora</button></form>
+<p class="nota">Se guardan los últimos 30 en datos\respaldos. Copia uno a una memoria USB al menos cada semana.</p>
+<table>
+  <thead><tr><th>Archivo</th><th>Tamaño</th><th></th></tr></thead>
+  <tbody>
+  {% for r in respaldos %}
+    <tr>
+      <td><a href="/mantenimiento/respaldos/{{ r.name }}">{{ r.name }}</a></td>
+      <td>{{ (r.stat().st_size / 1024) | round | int }} KB</td>
+      <td>
+        <form method="post" action="/mantenimiento/restaurar" class="en-linea">
+          <input type="hidden" name="nombre" value="{{ r.name }}">
+          <input name="confirmar" placeholder="Escribe RESTAURAR" size="16">
+          <button class="secundario">Restaurar</button>
+        </form>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="3" class="nota">Todavía no hay respaldos.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Registro de errores</h2>
+{% if registro %}
+<pre class="registro">{% for l in registro %}{{ l }}
+{% endfor %}</pre>
+{% else %}
+<p class="nota">Sin errores registrados.</p>
+{% endif %}
+
+<h2>Impresora</h2>
+<p class="nota">La prueba de impresión se activa en la Fase 1D, cuando sepamos marca, modelo y conexión.</p>
+{% endblock %}

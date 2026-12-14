@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Usuarios · Furtivo{% endblock %}
+{% block contenido %}
+<h1>Usuarios</h1>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<table>
+  <thead><tr><th>Nombre</th><th>Rol</th><th>Activo</th><th>Nuevo PIN</th><th></th></tr></thead>
+  <tbody>
+  {% for u in usuarios %}
+    <tr>
+      <td>{{ u.nombre }}</td>
+      <td><select name="rol" form="u{{ u.id }}">{% for r in roles %}<option {% if r == u.rol %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></td>
+      <td><input type="checkbox" name="activo" value="si" form="u{{ u.id }}" {% if u.activo %}checked{% endif %}></td>
+      <td><input type="password" name="pin" form="u{{ u.id }}" inputmode="numeric" placeholder="Dejar igual" size="8"></td>
+      <td><form method="post" action="/usuarios/{{ u.id }}" id="u{{ u.id }}"><button class="secundario">Guardar</button></form></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<h2>Nuevo usuario</h2>
+<form method="post" action="/usuarios" class="en-linea">
+  <input name="nombre" placeholder="Nombre" required>
+  <select name="rol">{% for r in roles %}<option>{{ r }}</option>{% endfor %}</select>
+  <input type="password" name="pin" placeholder="PIN (4 a 8 números)" inputmode="numeric" required>
+  <button>Crear</button>
+</form>
+<p class="nota">Admin ve todo. Caja ve clientes (y luego pedidos y cobro). Cocina verá solo la pantalla de comandas.</p>
+{% endblock %}

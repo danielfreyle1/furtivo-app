@@ -1,19 +1,66 @@
 from datetime import date
 
+import pytest
 from fastapi.testclient import TestClient
+from sqlmodel import select
 
 from app.db import obtener_sesion
-from app.main import app, pesos
-from app.models import CierreDiario, Gasto, Participacion, Socio
+from app.main import app
+from app.models import CierreDiario, Cliente, Gasto, Modificador, Participacion, Producto, Socio, Usuario
+from app.seguridad import hash_pin, verificar_pin
+from app.web import a_entero_pesos, pesos
 
 
-def test_formato_pesos():
+def test_formatos():
     assert pesos(1234567) == "$1.234.567"
     assert pesos(-12943) == "-$12.943"
     assert pesos(None) == "—"
+    assert a_entero_pesos("$12.500") == 12500
+    assert a_entero_pesos("") == 0
 
 
-def test_paginas_finanzas(sesion):
+def test_pin():
+    h = hash_pin("1234")
+    assert verificar_pin("1234", h) and not verificar_pin("4321", h)
+
+
+@pytest.fixture
+def cliente(sesion):
+    app.dependency_overrides[obtener_sesion] = lambda: sesion
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+def entrar(c, sesion, nombre, rol, pin="1234"):
+    u = Usuario(nombre=nombre, rol=rol, pin_hash=hash_pin(pin))
+    sesion.add(u)
+    sesion.commit()
+    r = c.post("/entrar", data={"usuario_id": u.id, "pin": pin}, follow_redirects=False)
+    assert r.status_code == 303
+    return u
+
+
+def test_primer_uso_crea_admin(cliente, sesion):
+    r = cliente.get("/finanzas", follow_redirects=True)
+    assert "Crear el primer administrador" in r.text
+    r = cliente.post("/configuracion-inicial", data={"nombre": "Daniel", "pin": "12"})
+    assert "PIN de 4 a 8" in r.text
+    r = cliente.post("/configuracion-inicial", data={"nombre": "Daniel", "pin": "2468"}, follow_redirects=False)
+    assert r.headers["location"] == "/finanzas"
+    assert sesion.exec(select(Usuario)).one().rol == "admin"
+    assert cliente.get("/finanzas").status_code == 200
+
+
+def test_pin_incorrecto(cliente, sesion):
+    u = Usuario(nombre="Ana", rol="caja", pin_hash=hash_pin("1111"))
+    sesion.add(u)
+    sesion.commit()
+    r = cliente.post("/entrar", data={"usuario_id": u.id, "pin": "9999"})
+    assert "PIN incorrecto" in r.text
+
+
+def test_paginas_finanzas(cliente, sesion):
+    entrar(cliente, sesion, "Admin", "admin")
     s = Socio(nombre="Socio A")
     sesion.add(s)
     sesion.flush()
@@ -23,12 +70,65 @@ def test_paginas_finanzas(sesion):
         Gasto(fecha=date(2026, 2, 2), monto=400_000),
     ])
     sesion.commit()
-    app.dependency_overrides[obtener_sesion] = lambda: sesion
-    try:
-        c = TestClient(app)
-        r = c.get("/finanzas")
-        assert r.status_code == 200 and "Febrero 2026" in r.text and "$600.000" in r.text
-        r = c.get("/finanzas/2026-02")
-        assert r.status_code == 200 and "Socio A" in r.text and "$540.000" in r.text
-    finally:
-        app.dependency_overrides.clear()
+    r = cliente.get("/finanzas")
+    assert r.status_code == 200 and "Febrero 2026" in r.text and "$600.000" in r.text
+    r = cliente.get("/finanzas/2026-02")
+    assert "Socio A" in r.text and "$540.000" in r.text
+
+
+def test_caja_no_ve_finanzas(cliente, sesion):
+    entrar(cliente, sesion, "Caja", "caja")
+    assert cliente.get("/finanzas").status_code == 403
+    assert cliente.get("/catalogo").status_code == 403
+    assert cliente.get("/clientes").status_code == 200
+
+
+def test_catalogo(cliente, sesion):
+    entrar(cliente, sesion, "Admin", "admin")
+    cliente.post("/catalogo/categorias", data={"nombre": "Perros", "impresora_destino": "cocina"})
+    cat_id = sesion.exec(select(Producto.id)).first()  # aún no hay productos
+    assert cat_id is None
+    r = cliente.post("/catalogo/productos", data={"nombre": "Perro clásico", "precio": "$18.500", "categoria_id": "1"},
+                     follow_redirects=False)
+    p = sesion.exec(select(Producto)).one()
+    assert p.precio == 18500 and r.headers["location"] == f"/catalogo/productos/{p.id}"
+    cliente.post(f"/catalogo/productos/{p.id}/modificadores", data={"nombre": "Extra queso", "ajuste_precio": "3.000"})
+    assert sesion.exec(select(Modificador)).one().ajuste_precio == 3000
+    cliente.post(f"/catalogo/productos/{p.id}", data={"nombre": "Perro clásico", "precio": "19000", "categoria_id": "1"})
+    sesion.refresh(p)
+    assert p.precio == 19000 and not p.activo
+    assert "Perro clásico" in cliente.get("/catalogo").text
+
+
+def test_clientes_busqueda(cliente, sesion):
+    entrar(cliente, sesion, "Caja", "caja")
+    cliente.post("/clientes", data={"nombre": "María Pérez", "telefono": "3001234567", "consentimiento": "si"})
+    cliente.post("/clientes", data={"nombre": "Juan Gómez", "telefono": "3109876543"})
+    r = cliente.get("/clientes?q=300", headers={"HX-Request": "true"})
+    assert "María Pérez" in r.text and "Juan Gómez" not in r.text and "<html" not in r.text
+    assert sesion.exec(select(Cliente).where(Cliente.nombre == "María Pérez")).one().consentimiento_datos
+
+
+def test_admin_no_se_quita_admin(cliente, sesion):
+    u = entrar(cliente, sesion, "Admin", "admin")
+    r = cliente.post(f"/usuarios/{u.id}", data={"rol": "caja", "activo": "si"})
+    assert "No puedes quitarte" in r.text
+    cliente.post("/usuarios", data={"nombre": "Cocina", "rol": "cocina", "pin": "5555"})
+    assert sesion.exec(select(Usuario).where(Usuario.nombre == "Cocina")).one().rol == "cocina"
+
+
+def test_historial_pedidos(cliente, sesion):
+    from app.models import Pedido
+    from app.models.base import ahora
+    entrar(cliente, sesion, "Caja", "caja")
+    c = Cliente(nombre="María")
+    sesion.add(c)
+    sesion.flush()
+    sesion.add_all([Pedido(numero=1, total=20000, tipo="mesa", cliente_id=c.id, fecha_hora=ahora()),
+                    Pedido(numero=2, total=35000, tipo="domicilio", fecha_hora=ahora())])
+    sesion.commit()
+    r = cliente.get("/pedidos?tipo=domicilio")
+    assert "1 pedidos" in r.text and "$35.000" in r.text
+    r = cliente.get("/pedidos?cliente=mar")
+    assert "1 pedidos" in r.text and "María" in r.text
+    assert cliente.get("/mantenimiento").status_code == 403

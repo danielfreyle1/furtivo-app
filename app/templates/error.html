@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1>{{ {403: 'Sin permiso', 404: 'No encontrado', 200: 'Próximamente'}.get(codigo, 'Error') }}</h1>
+<p>{{ mensaje }}</p>
+<p><a href="/">Volver al inicio</a></p>
+{% endblock %}

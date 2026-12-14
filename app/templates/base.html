@@ -5,11 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}Furtivo{% endblock %}</title>
   <link rel="stylesheet" href="/static/estilo.css">
+  <script src="/static/htmx.min.js" defer></script>
 </head>
 <body>
   <header>
     <strong>Furtivo</strong>
-    <a href="/finanzas">Finanzas</a>
+    {% if usuario %}
+      {% if usuario.rol == 'admin' %}
+        <a href="/finanzas">Finanzas</a>
+        <a href="/catalogo">Catálogo</a>
+      {% endif %}
+      {% if usuario.rol in ('admin', 'caja') %}<a href="/pedidos">Pedidos</a><a href="/clientes">Clientes</a>{% endif %}
+      {% if usuario.rol == 'admin' %}<a href="/usuarios">Usuarios</a><a href="/mantenimiento">Mantenimiento</a>{% endif %}
+      <span class="usuario">{{ usuario.nombre }} · <a href="/salir">Salir</a></span>
+    {% endif %}
   </header>
   <main>{% block contenido %}{% endblock %}</main>
 </body>

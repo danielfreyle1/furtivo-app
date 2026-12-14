@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block titulo %}{{ p.nombre }} · Furtivo{% endblock %}
+{% block contenido %}
+<p><a href="/catalogo">← Catálogo</a></p>
+<h1>{{ p.nombre }}</h1>
+<form method="post" action="/catalogo/productos/{{ p.id }}" class="caja-estrecha">
+  <label>Nombre <input name="nombre" value="{{ p.nombre }}" required></label>
+  <label>Precio <input name="precio" value="{{ p.precio }}" inputmode="numeric" required></label>
+  <label>Categoría
+    <select name="categoria_id">
+      <option value="">Sin categoría</option>
+      {% for c in categorias %}<option value="{{ c.id }}" {% if c.id == p.categoria_id %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="check"><input type="checkbox" name="activo" value="si" {% if p.activo %}checked{% endif %}> Activo (se puede vender)</label>
+  <button>Guardar</button>
+</form>
+
+<h2>Modificadores</h2>
+<table>
+  <thead><tr><th>Modificador</th><th>Ajuste de precio</th><th></th></tr></thead>
+  <tbody>
+  {% for m in modificadores %}
+    <tr>
+      <td>{{ m.nombre }}</td><td>{{ m.ajuste_precio | pesos }}</td>
+      <td><form method="post" action="/catalogo/modificadores/{{ m.id }}/borrar"><button class="secundario">Quitar</button></form></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="3" class="nota">Ej. "sin cebolla" ($0) o "extra queso" ($3.000).</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<form method="post" action="/catalogo/productos/{{ p.id }}/modificadores" class="en-linea">
+  <input name="nombre" placeholder="Modificador" required>
+  <input name="ajuste_precio" placeholder="Ajuste ($)" value="0" inputmode="numeric">
+  <button>Agregar</button>
+</form>
+{% endblock %}

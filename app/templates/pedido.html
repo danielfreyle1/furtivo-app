@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titulo %}Pedido {{ p.numero }} · Furtivo{% endblock %}
+{% block contenido %}
+<p><a href="/pedidos">← Pedidos</a></p>
+<h1>Pedido {{ p.numero }}</h1>
+<p>{{ p.fecha_hora.strftime('%Y-%m-%d %H:%M') }} · {{ p.tipo }}{% if p.mesa %} {{ p.mesa }}{% endif %} · {{ p.estado }}{% if cliente %} · {{ cliente.nombre }}{% endif %}</p>
+<table>
+  <thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Subtotal</th></tr></thead>
+  <tbody>
+  {% for i in items %}
+    <tr><td>{{ i.descripcion }}{% if i.modificadores %}<br><small class="nota">{{ i.modificadores }}</small>{% endif %}</td>
+      <td>{{ i.cantidad }}</td><td>{{ i.precio_unitario | pesos }}</td><td>{{ (i.cantidad * i.precio_unitario) | pesos }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<h2>Pagos</h2>
+<ul>{% for pg in pagos %}<li>{{ pg.medio }}: {{ pg.valor | pesos }}</li>{% else %}<li class="nota">Sin pagos registrados</li>{% endfor %}</ul>
+<p><b>Total: {{ p.total | pesos }}</b></p>
+{% endblock %}

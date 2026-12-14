@@ -1,0 +1,11 @@
+{% for c in clientes %}
+<tr>
+  <td><a href="/clientes/{{ c.id }}">{{ c.nombre }}</a></td>
+  <td>{{ c.telefono or '—' }}</td>
+  <td>{{ c.direccion or '—' }}</td>
+  <td>{{ c.fecha_alta or '—' }}</td>
+  <td>{{ 'Sí' if c.consentimiento_datos else 'No' }}</td>
+</tr>
+{% else %}
+<tr><td colspan="5" class="nota">No hay clientes que coincidan.</td></tr>
+{% endfor %}

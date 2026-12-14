@@ -16,10 +16,21 @@ Arquitectura y roadmap: documento "Furtivo: arquitectura local y roadmap por fas
 - [x] Panel de finanzas por mes y reparto entre socios (`/finanzas`)
 - [ ] Importador de CSV del CRM (falta un CSV de muestra)
 
+**Fase 1B (en curso): panel administrativo**
+
+- [x] Usuarios con PIN y roles (admin, caja, cocina); el primer uso crea el administrador
+- [x] Catálogo: categorías (con impresora destino), productos, precios y modificadores
+- [x] Clientes con búsqueda en vivo y consentimiento de datos (Ley 1581)
+- [x] Historial de pedidos con filtros por fecha, tipo, estado y cliente
+- [x] Mantenimiento: respaldo, restauración y registro de errores
+- [ ] Prueba de impresora (Fase 1D, falta marca y modelo)
+
 ## Instalar en Windows (una sola vez)
 
 Necesitas Python 3.12 o más nuevo (ya tienes Anaconda, sirve).
-Abre "Anaconda Prompt" o PowerShell en esta carpeta y corre:
+La forma fácil: doble clic en `instalar.bat`, y después `iniciar.bat` para abrir la app.
+
+O a mano, desde "Anaconda Prompt" o PowerShell en esta carpeta:
 
 ```
 python -m venv .venv
@@ -52,7 +63,9 @@ Agrega `--archivos` para descargar también los PDF de cierres y las facturas.
 python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-Luego abre http://localhost:8000 en el navegador.
+Luego abre http://localhost:8000 en el navegador (o doble clic en `iniciar.bat`).
+La primera vez te pide crear el usuario administrador con un PIN.
+Desde otro equipo de la misma red se entra con la IP de este computador, por ejemplo http://192.168.1.50:8000.
 
 ## Pruebas
 
@@ -67,7 +80,10 @@ app/
   models/            tablas (catálogo, clientes, finanzas, socios, ventas, operación)
   finanzas.py        ventas, gastos, utilidad, reserva y reparto por mes
   migracion_airtable.py  reglas de migración y limpieza
-  main.py            páginas web
+  rutas/             páginas: acceso, finanzas, catálogo, clientes, pedidos, usuarios, mantenimiento
+  seguridad.py       PIN y permisos por rol
+  mantenimiento.py   respaldos y registro de errores
+  main.py            arranque de la app web
 alembic/             cambios de estructura de la base, versionados
 scripts/             crear_base, migrar_airtable
 ajustes/             decisiones manuales para la migración (CSV)

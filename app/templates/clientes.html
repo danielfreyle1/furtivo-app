@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulo %}Clientes · Furtivo{% endblock %}
+{% block contenido %}
+<h1>Clientes</h1>
+<input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre, teléfono o documento"
+       hx-get="/clientes" hx-trigger="input changed delay:300ms, search" hx-target="#filas" class="buscador">
+<table>
+  <thead><tr><th>Nombre</th><th>Teléfono</th><th>Dirección</th><th>Alta</th><th>Consentimiento</th></tr></thead>
+  <tbody id="filas">{% include "_clientes_filas.html" %}</tbody>
+</table>
+
+<h2>Nuevo cliente</h2>
+<form method="post" action="/clientes" class="en-linea">
+  <input name="nombre" placeholder="Nombre" required>
+  <input name="telefono" placeholder="Teléfono" inputmode="tel">
+  <input name="direccion" placeholder="Dirección">
+  <input name="documento" placeholder="Documento">
+  <label class="check"><input type="checkbox" name="consentimiento" value="si"> Autoriza tratamiento de datos</label>
+  <button>Agregar</button>
+</form>
+{% endblock %}
