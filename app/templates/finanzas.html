@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Finanzas · Furtivo{% endblock %}
+{% block contenido %}
+<h1>Resultados por mes</h1>
+<table>
+  <thead><tr>
+    <th>Mes</th><th>Ventas</th><th>Gastos</th><th>Utilidad</th><th>Reserva</th>
+    <th>Distribuible</th><th>Margen</th><th>Ticket prom.</th><th>Proyección</th>
+  </tr></thead>
+  <tbody>
+  {% for r in resumenes %}
+    <tr>
+      <td><a href="/finanzas/{{ r.mes }}">{{ r.mes | nombre_mes }}</a></td>
+      <td>{{ r.ventas | pesos }}</td>
+      <td>{{ r.gastos | pesos }}</td>
+      <td class="{{ 'negativo' if r.utilidad_bruta < 0 }}">{{ r.utilidad_bruta | pesos }}</td>
+      <td>{{ r.reserva | pesos }}</td>
+      <td>{{ r.utilidad_distribuible | pesos }}</td>
+      <td>{{ r.margen | porcentaje }}</td>
+      <td>{{ r.ticket_promedio | pesos }}</td>
+      <td>{{ r.proyeccion_ventas | pesos }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="9">Todavía no hay datos. Corre la migración desde Airtable.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

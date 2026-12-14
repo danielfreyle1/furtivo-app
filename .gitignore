@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Datos reales del restaurante: nunca van al repositorio
+datos/
+*.db
+*.db-wal
+*.db-shm
+.env
+reportes/

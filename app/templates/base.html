@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Furtivo{% endblock %}</title>
+  <link rel="stylesheet" href="/static/estilo.css">
+</head>
+<body>
+  <header>
+    <strong>Furtivo</strong>
+    <a href="/finanzas">Finanzas</a>
+  </header>
+  <main>{% block contenido %}{% endblock %}</main>
+</body>
+</html>

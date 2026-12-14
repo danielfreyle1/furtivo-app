@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}{{ r.mes | nombre_mes }} · Furtivo{% endblock %}
+{% block contenido %}
+<h1>{{ r.mes | nombre_mes }}</h1>
+<div class="tarjetas">
+  <div class="tarjeta"><span>Ventas</span><b>{{ r.ventas | pesos }}</b></div>
+  <div class="tarjeta"><span>Gastos</span><b>{{ r.gastos | pesos }}</b></div>
+  <div class="tarjeta"><span>Utilidad bruta</span><b>{{ r.utilidad_bruta | pesos }}</b></div>
+  <div class="tarjeta"><span>Reserva ({{ r.porcentaje_reserva | porcentaje }})</span><b>{{ r.reserva | pesos }}</b></div>
+  <div class="tarjeta"><span>Utilidad distribuible</span><b>{{ r.utilidad_distribuible | pesos }}</b></div>
+  <div class="tarjeta"><span>Gasto diario (burn rate)</span><b>{{ r.burn_rate | pesos }}</b></div>
+</div>
+<h1>Reparto entre socios</h1>
+<table>
+  <thead><tr><th>Socio</th><th>%</th><th>Monto</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for l in repartos %}
+    <tr>
+      <td>{{ l.socio.nombre }}</td>
+      <td>{{ l.porcentaje | porcentaje }}</td>
+      <td>{{ l.monto | pesos }}</td>
+      <td>{{ 'Pagado' if l.desembolsado else ('Fijado' if l.fijado else 'Calculado en vivo') }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="nota">{{ r.dias_con_cierre }} días con cierre de {{ r.dias_mes }}. El % de cada socio es el vigente el día 1 del mes.</p>
+{% endblock %}
