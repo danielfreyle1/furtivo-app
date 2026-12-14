@@ -7,10 +7,12 @@
   <link rel="stylesheet" href="/static/estilo.css">
   <script src="/static/htmx.min.js" defer></script>
 </head>
-<body>
+<body class="{% block clase_body %}{% endblock %}">
   <header>
     <strong>Furtivo</strong>
     {% if usuario %}
+      {% if usuario.rol in ('admin', 'caja') %}<a href="/caja">Caja</a>{% endif %}
+      <a href="/cocina">Cocina</a>
       {% if usuario.rol == 'admin' %}
         <a href="/finanzas">Finanzas</a>
         <a href="/catalogo">Catálogo</a>

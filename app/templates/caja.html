@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block titulo %}Caja · Furtivo{% endblock %}
+{% block clase_body %}pantalla-caja{% endblock %}
+{% block contenido %}
+<div class="caja">
+  <section class="menu" id="menu"></section>
+  <aside class="ticket">
+    <div class="en-linea">
+      {% for t in tipos %}<label class="chip"><input type="radio" name="tipo" value="{{ t }}" {% if loop.first %}checked{% endif %}> {{ t }}</label>{% endfor %}
+      <input id="mesa" placeholder="Mesa / referencia" size="10">
+    </div>
+    <ul id="lineas"></ul>
+    <p class="total">Total <b id="total">$0</b></p>
+    <div id="pagos">
+      {% for m in medios %}
+        <label class="pago">{{ m }} <input data-medio="{{ m }}" inputmode="numeric" placeholder="0"></label>
+      {% endfor %}
+    </div>
+    <p class="nota" id="resumen-pago"></p>
+    <button id="cobrar" class="grande">Cobrar</button>
+    <button id="limpiar" class="secundario">Vaciar</button>
+    <p id="mensaje"></p>
+    <p class="nota">Turno abierto desde {{ turno.apertura.strftime('%H:%M') }} · <a href="/caja/turno/cerrar">Cerrar turno</a></p>
+  </aside>
+</div>
+
+<dialog id="dialogo-mods">
+  <form method="dialog">
+    <h2 id="mods-titulo"></h2>
+    <div id="mods-opciones"></div>
+    <label>Notas <input id="mods-notas" placeholder="Ej. bien tostado"></label>
+    <div class="en-linea"><button value="ok">Agregar</button><button value="cancelar" class="secundario">Cancelar</button></div>
+  </form>
+</dialog>
+
+<script>
+const MENU = {{ menu_json | safe }};
+const pesos = v => (v < 0 ? "-" : "") + "$" + Math.abs(Math.round(v)).toLocaleString("es-CO");
+const entero = t => parseInt(String(t || "").replace(/[^\d]/g, "")) || 0;
+let lineas = [];
+
+function pintarMenu() {
+  const cont = document.getElementById("menu");
+  cont.innerHTML = "";
+  for (const g of MENU) {
+    const h = document.createElement("h2"); h.textContent = g.nombre; cont.appendChild(h);
+    const grid = document.createElement("div"); grid.className = "productos";
+    for (const p of g.productos) {
+      const b = document.createElement("button");
+      b.className = "producto";
+      b.innerHTML = `<span>${p.nombre}</span><small>${pesos(p.precio)}</small>`;
+      b.onclick = () => p.mods.length ? pedirMods(p) : agregar(p, [], "");
+      grid.appendChild(b);
+    }
+    cont.appendChild(grid);
+  }
+  if (!MENU.length) cont.innerHTML = '<p class="nota">No hay productos activos. Créalos en Catálogo.</p>';
+}
+
+function pedirMods(p) {
+  const d = document.getElementById("dialogo-mods");
+  document.getElementById("mods-titulo").textContent = p.nombre;
+  document.getElementById("mods-notas").value = "";
+  document.getElementById("mods-opciones").innerHTML = p.mods.map(m =>
+    `<label class="check"><input type="checkbox" value="${m.id}"> ${m.nombre}${m.ajuste ? " (+" + pesos(m.ajuste) + ")" : ""}</label>`).join("");
+  d.onclose = () => {
+    if (d.returnValue !== "ok") return;
+    const ids = [...d.querySelectorAll("#mods-opciones input:checked")].map(i => +i.value);
+    agregar(p, ids, document.getElementById("mods-notas").value);
+  };
+  d.showModal();
+}
+
+function agregar(p, modIds, notas) {
+  const mods = p.mods.filter(m => modIds.includes(m.id));
+  const clave = p.id + "|" + modIds.sort().join(",") + "|" + notas;
+  const existente = lineas.find(l => l.clave === clave);
+  if (existente) existente.cantidad++;
+  else lineas.push({clave, producto: p, mods, notas, cantidad: 1});
+  pintarTicket();
+}
+
+function totalPedido() {
+  return lineas.reduce((s, l) => s + l.cantidad * (l.producto.precio + l.mods.reduce((a, m) => a + m.ajuste, 0)), 0);
+}
+
+function pintarTicket() {
+  const ul = document.getElementById("lineas");
+  ul.innerHTML = "";
+  lineas.forEach((l, i) => {
+    const li = document.createElement("li");
+    const unit = l.producto.precio + l.mods.reduce((a, m) => a + m.ajuste, 0);
+    li.innerHTML = `<span><b>${l.cantidad}×</b> ${l.producto.nombre}${l.mods.length ? "<br><small>" + l.mods.map(m => m.nombre).join(", ") + "</small>" : ""}${l.notas ? "<br><small>“" + l.notas + "”</small>" : ""}</span>
+      <span>${pesos(unit * l.cantidad)} <button class="mini" data-i="${i}" data-d="-1">−</button><button class="mini" data-i="${i}" data-d="1">+</button></span>`;
+    ul.appendChild(li);
+  });
+  ul.querySelectorAll("button.mini").forEach(b => b.onclick = () => {
+    const l = lineas[+b.dataset.i]; l.cantidad += +b.dataset.d;
+    if (l.cantidad <= 0) lineas.splice(+b.dataset.i, 1);
+    pintarTicket();
+  });
+  document.getElementById("total").textContent = pesos(totalPedido());
+  resumenPago();
+}
+
+function pagos() {
+  return [...document.querySelectorAll("#pagos input")].map(i => ({medio: i.dataset.medio, valor: entero(i.value)})).filter(p => p.valor > 0);
+}
+
+function resumenPago() {
+  const total = totalPedido(), pagado = pagos().reduce((s, p) => s + p.valor, 0);
+  const el = document.getElementById("resumen-pago");
+  if (!total) { el.textContent = ""; return; }
+  el.textContent = pagado < total ? `Faltan ${pesos(total - pagado)}` : `Cambio: ${pesos(pagado - total)}`;
+}
+document.querySelectorAll("#pagos input").forEach(i => i.oninput = resumenPago);
+
+document.getElementById("pagos").addEventListener("dblclick", e => {
+  // Doble clic en un medio: pone ahí el total exacto
+  if (e.target.dataset.medio) { e.target.value = totalPedido(); resumenPago(); }
+});
+
+function limpiar() {
+  lineas = [];
+  document.querySelectorAll("#pagos input").forEach(i => i.value = "");
+  document.getElementById("mesa").value = "";
+  pintarTicket();
+}
+document.getElementById("limpiar").onclick = limpiar;
+
+document.getElementById("cobrar").onclick = async () => {
+  const msg = document.getElementById("mensaje");
+  if (!lineas.length) { msg.textContent = "Agrega productos"; return; }
+  const cuerpo = {
+    tipo: document.querySelector("input[name=tipo]:checked").value,
+    mesa: document.getElementById("mesa").value,
+    items: lineas.map(l => ({producto_id: l.producto.id, cantidad: l.cantidad, modificador_ids: l.mods.map(m => m.id), notas: l.notas})),
+    pagos: pagos(),
+  };
+  const r = await fetch("/caja/pedidos", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(cuerpo)});
+  const datos = await r.json();
+  if (!r.ok) { msg.className = "error"; msg.textContent = datos.error || "No se pudo guardar"; return; }
+  msg.className = "aviso";
+  msg.textContent = `Pedido #${datos.numero} enviado a cocina` + (datos.cambio ? ` · Cambio ${pesos(datos.cambio)}` : "");
+  limpiar();
+};
+
+pintarMenu();
+pintarTicket();
+</script>
+{% endblock %}

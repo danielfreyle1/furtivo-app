@@ -16,4 +16,9 @@
 <h2>Pagos</h2>
 <ul>{% for pg in pagos %}<li>{{ pg.medio }}: {{ pg.valor | pesos }}</li>{% else %}<li class="nota">Sin pagos registrados</li>{% endfor %}</ul>
 <p><b>Total: {{ p.total | pesos }}</b></p>
+{% if usuario and usuario.rol == 'admin' and p.estado != 'anulado' %}
+<form method="post" action="/caja/pedidos/{{ p.id }}/anular" onsubmit="return confirm('¿Anular el pedido {{ p.numero }}?')">
+  <button class="secundario">Anular pedido</button>
+</form>
+{% endif %}
 {% endblock %}

@@ -10,7 +10,7 @@ from app.web import render
 
 router = APIRouter()
 
-INICIO_POR_ROL = {"admin": "/finanzas", "caja": "/clientes", "cocina": "/cocina"}
+INICIO_POR_ROL = {"admin": "/caja", "caja": "/caja", "cocina": "/cocina"}
 
 
 def _hay_usuarios(sesion: Session) -> bool:
@@ -60,4 +60,4 @@ def inicial(request: Request, nombre: str = Form(...), pin: str = Form(...),
     sesion.add(u)
     sesion.commit()
     request.session["usuario_id"] = u.id
-    return RedirectResponse("/finanzas", 303)
+    return RedirectResponse("/catalogo", 303)

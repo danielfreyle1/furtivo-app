@@ -11,8 +11,8 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.mantenimiento import configurar_registro
-from app.rutas import acceso, catalogo, clientes, finanzas, mantenimiento, pedidos, usuarios
-from app.seguridad import NoAutenticado, clave_secreta, requiere, usuario_actual
+from app.rutas import acceso, caja, catalogo, clientes, cocina, finanzas, mantenimiento, pedidos, usuarios
+from app.seguridad import NoAutenticado, clave_secreta, usuario_actual
 from app.web import pesos, render  # noqa: F401  (pesos se reexporta para pruebas)
 
 app = FastAPI(title="Furtivo")
@@ -20,7 +20,7 @@ app.add_middleware(SessionMiddleware, secret_key=clave_secreta(), session_cookie
                    max_age=60 * 60 * 14, same_site="lax")
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 configurar_registro()
-for r in (acceso, finanzas, catalogo, clientes, pedidos, usuarios, mantenimiento):
+for r in (acceso, caja, cocina, finanzas, catalogo, clientes, pedidos, usuarios, mantenimiento):
     app.include_router(r.router)
 
 
@@ -45,8 +45,3 @@ def salud():
 def inicio(usuario=Depends(usuario_actual)):
     return RedirectResponse(acceso.INICIO_POR_ROL.get(usuario.rol, "/finanzas"), 303)
 
-
-@app.get("/cocina")
-def cocina(request: Request, usuario=Depends(requiere("cocina"))):
-    # La pantalla de comandas llega en la Fase 1C
-    return render(request, "error.html", codigo=200, mensaje="La pantalla de comandas estará lista en la Fase 1C.")

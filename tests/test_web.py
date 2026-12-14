@@ -46,7 +46,7 @@ def test_primer_uso_crea_admin(cliente, sesion):
     r = cliente.post("/configuracion-inicial", data={"nombre": "Daniel", "pin": "12"})
     assert "PIN de 4 a 8" in r.text
     r = cliente.post("/configuracion-inicial", data={"nombre": "Daniel", "pin": "2468"}, follow_redirects=False)
-    assert r.headers["location"] == "/finanzas"
+    assert r.headers["location"] == "/catalogo"
     assert sesion.exec(select(Usuario)).one().rol == "admin"
     assert cliente.get("/finanzas").status_code == 200
 
@@ -132,3 +132,41 @@ def test_historial_pedidos(cliente, sesion):
     r = cliente.get("/pedidos?cliente=mar")
     assert "1 pedidos" in r.text and "María" in r.text
     assert cliente.get("/mantenimiento").status_code == 403
+
+
+def test_caja_y_cocina(cliente, sesion):
+    from app.models import Pedido
+    entrar(cliente, sesion, "Caja", "caja")
+    r = cliente.get("/caja")
+    assert "Abrir turno" in r.text
+    cliente.post("/caja/turno/abrir", data={"base": "50.000"})
+    p = Producto(nombre="Gaseosa", precio=4000)
+    sesion.add(p)
+    sesion.commit()
+    r = cliente.get("/caja")
+    assert "Gaseosa" in r.text and "Cobrar" in r.text
+    pedido = {"tipo": "llevar", "items": [{"producto_id": p.id, "cantidad": 2}], "pagos": [{"medio": "efectivo", "valor": 10000}]}
+    r = cliente.post("/caja/pedidos", json=pedido)
+    assert r.status_code == 200 and r.json() == {"id": 1, "numero": 1, "total": 8000, "cambio": 2000}
+    r = cliente.post("/caja/pedidos", json={**pedido, "pagos": []})
+    assert r.status_code == 400 and "Faltan" in r.json()["error"]
+
+    # La cocina lo ve de inmediato (la pantalla se actualiza cada segundo)
+    r = cliente.get("/cocina", headers={"HX-Request": "true"})
+    assert "#1" in r.text and "Gaseosa" in r.text and "Empezar" in r.text
+    r = cliente.post("/cocina/1/avanzar")
+    assert "Marcar listo" in r.text
+    assert sesion.get(Pedido, 1).estado == "preparacion"
+
+    r = cliente.get("/caja/turno/cerrar")
+    assert "$58.000" in r.text  # base 50.000 + 8.000 en efectivo
+    r = cliente.post("/caja/turno/cerrar")
+    assert "Turno cerrado" in r.text
+    assert "Abrir turno" in cliente.get("/caja").text
+
+
+def test_cocina_solo_ve_cocina(cliente, sesion):
+    entrar(cliente, sesion, "Cocina", "cocina")
+    assert cliente.get("/cocina").status_code == 200
+    assert cliente.get("/caja").status_code == 403
+    assert cliente.get("/clientes").status_code == 403

@@ -34,3 +34,31 @@ label.check { flex-direction:row !important; align-items:center; gap:.4rem; }
 tr.inactivo td { color:var(--suave); }
 .aviso { background:#eef6ea; border:1px solid #cfe3c4; padding:.5rem .75rem; border-radius:4px; }
 pre.registro { background:#fff; border:1px solid var(--linea); padding:.75rem; max-height:360px; overflow:auto; font-size:.8rem; }
+/* Caja */
+body.pantalla-caja main, body.pantalla-cocina main { max-width:none; }
+.caja { display:grid; grid-template-columns: 1fr 380px; gap:1.5rem; align-items:start; }
+.productos { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px,1fr)); gap:.6rem; }
+button.producto { background:#fff; color:var(--tinta); border:1px solid var(--linea); min-height:76px; display:flex; flex-direction:column; justify-content:center; gap:.2rem; border-radius:8px; }
+button.producto:active { background:#f3eee6; }
+button.producto small { color:var(--suave); }
+.ticket { background:#fff; border:1px solid var(--linea); border-radius:8px; padding:1rem; position:sticky; top:1rem; }
+.ticket ul { list-style:none; padding:0; margin:.5rem 0; max-height:40vh; overflow:auto; }
+.ticket li { display:flex; justify-content:space-between; gap:.5rem; padding:.4rem 0; border-bottom:1px solid var(--linea); }
+button.mini { padding:.1rem .5rem; margin-left:.2rem; background:#fff; color:var(--tinta); border-color:var(--linea); }
+.total { font-size:1.3rem; display:flex; justify-content:space-between; }
+#pagos { display:grid; grid-template-columns:1fr 1fr; gap:.4rem; }
+label.pago { display:flex; flex-direction:column; font-size:.8rem; color:var(--suave); }
+button.grande { width:100%; padding:.9rem; font-size:1.15rem; margin:.5rem 0; }
+.chip { border:1px solid var(--linea); padding:.3rem .6rem; border-radius:999px; }
+dialog { border:1px solid var(--linea); border-radius:8px; min-width:320px; }
+dialog form { display:flex; flex-direction:column; gap:.6rem; }
+@media (max-width: 900px) { .caja { grid-template-columns:1fr; } }
+/* Cocina */
+.comandas { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px,1fr)); gap:1rem; }
+.comanda { background:#fff; border:2px solid var(--linea); border-radius:8px; padding:.8rem; font-size:1.15rem; }
+.comanda.estado-preparacion { border-color:#d9a400; }
+.comanda.estado-listo { border-color:#2e8b3a; background:#f2faf2; }
+.comanda-cab { display:flex; justify-content:space-between; border-bottom:1px solid var(--linea); padding-bottom:.4rem; }
+.comanda ul { padding-left:1rem; }
+.comanda .mods { font-size:.95rem; color:#a11; }
+.comanda button { width:100%; padding:.7rem; font-size:1.05rem; }

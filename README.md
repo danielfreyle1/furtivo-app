@@ -25,6 +25,15 @@ Arquitectura y roadmap: documento "Furtivo: arquitectura local y roadmap por fas
 - [x] Mantenimiento: respaldo, restauración y registro de errores
 - [ ] Prueba de impresora (Fase 1D, falta marca y modelo)
 
+**Fase 1C (en curso): pedidos y comandas**
+
+- [x] Apertura y cierre de turno de caja, con totales por medio de pago y efectivo esperado
+- [x] Pantalla de caja táctil: productos por categoría, modificadores, notas, tipo de pedido,
+      cobro con varios medios de pago y cálculo del cambio (doble clic en un medio pone el total)
+- [x] Pantalla de cocina que se actualiza cada segundo: recibido → en preparación → listo → entregado
+- [x] Cada pedido deja su comanda en la cola de impresión (se imprimirá en la Fase 1D)
+- [x] Anulación de pedidos (solo admin)
+
 ## Instalar en Windows (una sola vez)
 
 Necesitas Python 3.12 o más nuevo (ya tienes Anaconda, sirve).

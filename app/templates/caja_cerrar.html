@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Cerrar turno · Furtivo{% endblock %}
+{% block contenido %}
+<h1>Cerrar turno</h1>
+<p>Abierto {{ turno.apertura.strftime('%Y-%m-%d %H:%M') }} · {{ n_pedidos }} pedidos · {{ total | pesos }}</p>
+<table>
+  <thead><tr><th>Medio de pago</th><th>Total</th></tr></thead>
+  <tbody>
+  {% for medio, valor in totales.items() %}<tr><td>{{ medio }}</td><td>{{ valor | pesos }}</td></tr>{% endfor %}
+  <tr><td>Base inicial</td><td>{{ turno.base | pesos }}</td></tr>
+  <tr><td><b>Efectivo que debe haber en caja</b></td><td><b>{{ (turno.base + totales.get('efectivo', 0)) | pesos }}</b></td></tr>
+  </tbody>
+</table>
+<form method="post" action="/caja/turno/cerrar" style="margin-top:1rem"><button>Confirmar cierre</button></form>
+{% endblock %}

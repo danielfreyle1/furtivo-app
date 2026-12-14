@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block titulo %}Caja · Furtivo{% endblock %}
+{% block contenido %}
+<form method="post" action="/caja/turno/abrir" class="caja-estrecha">
+  <h1>Abrir turno de caja</h1>
+  <label>Base en efectivo <input name="base" inputmode="numeric" value="0" autofocus></label>
+  <button>Abrir turno</button>
+</form>
+{% endblock %}

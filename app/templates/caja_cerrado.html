@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}Turno cerrado · Furtivo{% endblock %}
+{% block contenido %}
+<h1>Turno cerrado</h1>
+<table>
+  <tbody>
+  {% for medio, valor in totales.items() %}<tr><td>{{ medio }}</td><td>{{ valor | pesos }}</td></tr>{% endfor %}
+  <tr><td><b>Efectivo esperado en caja</b></td><td><b>{{ efectivo_esperado | pesos }}</b></td></tr>
+  </tbody>
+</table>
+<p><a href="/caja">Abrir un nuevo turno</a></p>
+{% endblock %}
