@@ -39,9 +39,11 @@ def test_pedido_con_modificadores_y_cambio(sesion, menu):
     assert p.total == 46_000 and p.numero == 1 and p._cambio == 4_000
     pagos = {pg.medio: pg.valor for pg in sesion.exec(select(Pago))}
     assert pagos == {"tarjeta": 10_000, "efectivo": 36_000}
-    comanda = json.loads(sesion.exec(select(ColaImpresion)).one().contenido_json)
-    assert comanda["items"][0]["modificadores"] == "Extra queso, Sin cebolla"
-    assert comanda["items"][0]["impresora"] == "cocina" and comanda["mesa"] == "4"
+    trabajos = {t.impresora: json.loads(t.contenido_json) for t in sesion.exec(select(ColaImpresion))}
+    # Perros va a la impresora de cocina; la gaseosa (sin categoría) a la principal
+    assert set(trabajos) == {"cocina", "principal"}
+    assert trabajos["cocina"]["items"][0]["modificadores"] == "Extra queso, Sin cebolla"
+    assert trabajos["cocina"]["mesa"] == "4" and trabajos["principal"]["items"][0]["producto"] == "Gaseosa"
     p2 = v.crear_pedido(sesion, t, [v.ItemSolicitado(gaseosa.id)], "llevar", [v.PagoSolicitado("nequi", 4_000)])
     assert p2.numero == 2
     assert v.cerrar_turno(sesion, t) == {"tarjeta": 10_000, "efectivo": 36_000, "nequi": 4_000}
@@ -76,3 +78,15 @@ def test_flujo_cocina_y_anulacion(sesion, menu):
     p2 = v.crear_pedido(sesion, t, [v.ItemSolicitado(gaseosa.id)], "llevar", [v.PagoSolicitado("efectivo", 4_000)])
     v.anular_pedido(sesion, p2)
     assert v.totales_turno(sesion, t) == {"efectivo": 4_000}
+
+
+def test_horas_en_bogota(sesion, menu):
+    from datetime import timedelta
+    from app.models.base import ZONA, local
+    perro, gaseosa, *_ = menu
+    t = v.abrir_turno(sesion, 0, None)
+    p = v.crear_pedido(sesion, t, [v.ItemSolicitado(gaseosa.id)], "llevar", [v.PagoSolicitado("efectivo", 4_000)])
+    sesion.expire_all()
+    leido = sesion.get(type(p), p.id).fecha_hora  # como viene de la base (UTC)
+    assert local(leido).utcoffset() == timedelta(hours=-5)
+    assert local(leido).tzinfo == ZONA

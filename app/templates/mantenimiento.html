@@ -36,6 +36,42 @@
 <p class="nota">Sin errores registrados.</p>
 {% endif %}
 
-<h2>Impresora</h2>
-<p class="nota">La prueba de impresión se activa en la Fase 1D, cuando sepamos marca, modelo y conexión.</p>
+<h2>Impresoras</h2>
+<table>
+  <thead><tr><th>Nombre</th><th>Conexión</th><th>Destino</th><th>Papel</th><th></th></tr></thead>
+  <tbody>
+  {% for nombre, c in impresoras.items() %}
+    <tr><td>{{ nombre }}</td><td>{{ c.tipo }}</td><td>{{ c.destino or '—' }}</td><td>{{ '58 mm' if c.ancho == 32 else '80 mm' }}</td>
+      <td><form method="post" action="/mantenimiento/impresoras/prueba"><input type="hidden" name="nombre" value="{{ nombre }}"><button class="secundario">Imprimir prueba</button></form></td></tr>
+  {% else %}
+    <tr><td colspan="5" class="nota">No hay impresoras configuradas: las comandas esperan en la cola hasta que configures una.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<form method="post" action="/mantenimiento/impresoras" class="en-linea">
+  <input name="nombre" value="principal" size="10" title="principal, o el nombre que pusiste en la categoría (ej. cocina)">
+  <select name="tipo">{% for t in tipos_conexion %}<option {% if t == 'windows' %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+  <input name="destino" placeholder="Nombre en Windows, IP o vid:pid" list="impresoras-windows" size="28">
+  <datalist id="impresoras-windows">{% for w in impresoras_windows %}<option value="{{ w }}">{% endfor %}</datalist>
+  <select name="ancho"><option value="48">80 mm</option><option value="32">58 mm</option></select>
+  <button>Guardar</button>
+  <button name="quitar" value="si" class="secundario">Quitar</button>
+</form>
+<p class="nota">Para una térmica USB: instálala en Windows con su driver, elige <b>windows</b> y escribe su nombre tal como sale en Configuración → Impresoras{% if impresoras_windows %} (detectadas: {{ impresoras_windows | join(', ') }}){% endif %}.
+Una categoría con impresora “cocina” imprime en la impresora llamada cocina; si no existe, en la principal.</p>
+
+<h2>Cola de impresión</h2>
+<table>
+  <thead><tr><th>#</th><th>Documento</th><th>Impresora</th><th>Estado</th><th>Intentos</th><th>Error</th><th></th></tr></thead>
+  <tbody>
+  {% for t in cola %}
+    <tr><td>{{ t.id }}</td><td>{{ t.documento }}{% if t.pedido_id %} (pedido {{ t.pedido_id }}){% endif %}</td><td>{{ t.impresora }}</td>
+      <td>{{ t.estado }}</td><td>{{ t.intentos }}</td><td>{{ t.error or '' }}</td>
+      <td>{% if t.estado != 'descartado' %}<form method="post" action="/mantenimiento/cola/{{ t.id }}/descartar"><button class="secundario">Descartar</button></form>{% endif %}</td></tr>
+  {% else %}
+    <tr><td colspan="7" class="nota">Todo impreso.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="nota">Lo pendiente se reintenta solo cada 2 segundos.</p>
 {% endblock %}

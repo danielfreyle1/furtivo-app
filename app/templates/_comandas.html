@@ -4,7 +4,7 @@
     <div class="comanda-cab">
       <b>#{{ p.numero }}</b>
       <span>{{ p.tipo }}{% if p.mesa %} {{ p.mesa }}{% endif %}</span>
-      <span>{{ p.fecha_hora.strftime('%H:%M') }}</span>
+      <span>{{ (p.fecha_hora | local).strftime('%H:%M') }}</span>
     </div>
     <ul>
     {% for i in items %}

@@ -9,6 +9,7 @@ pyairtable==3.5.1
 python-escpos==3.1
 itsdangerous==2.2.0  # sesiones firmadas
 tzdata  # zonas horarias en Windows
+pywin32; sys_platform == "win32"  # imprimir en impresoras instaladas en Windows
 # pruebas
 pytest==9.2.0
 httpx==0.29.0

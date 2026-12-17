@@ -4,6 +4,8 @@ from pathlib import Path
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
+from app.models.base import local
+
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
          "septiembre", "octubre", "noviembre", "diciembre"]
 
@@ -25,12 +27,12 @@ def nombre_mes(mes: str) -> str:
 
 
 plantillas = Jinja2Templates(directory=Path(__file__).parent / "templates")
-plantillas.env.filters.update(pesos=pesos, porcentaje=porcentaje, nombre_mes=nombre_mes)
+plantillas.env.filters.update(pesos=pesos, porcentaje=porcentaje, nombre_mes=nombre_mes, local=local)
 
 
-def render(request: Request, nombre: str, **contexto):
+def render(request: Request, plantilla: str, **contexto):
     contexto.setdefault("usuario", getattr(request.state, "usuario", None))
-    return plantillas.TemplateResponse(request, nombre, contexto)
+    return plantillas.TemplateResponse(request, plantilla, contexto)
 
 
 def a_entero_pesos(texto: str | None) -> int:

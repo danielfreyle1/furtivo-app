@@ -170,3 +170,34 @@ def test_cocina_solo_ve_cocina(cliente, sesion):
     assert cliente.get("/cocina").status_code == 200
     assert cliente.get("/caja").status_code == 403
     assert cliente.get("/clientes").status_code == 403
+
+
+def test_importar_web(cliente, sesion):
+    from tests.test_importador_crm import CLIENTES
+    entrar(cliente, sesion, "Admin", "admin")
+    r = cliente.post("/importar", files={"archivo": ("Clientes.csv", CLIENTES, "text/csv")}, data={"tipo": ""})
+    assert "Vista previa: Clientes" in r.text and "Confirmar e importar" in r.text
+    assert sesion.exec(select(Cliente)).all() == []  # la vista previa no guarda
+    import re
+    token = re.search(r'name="token" value="(\w+)"', r.text).group(1)
+    r = cliente.post("/importar/confirmar", data={"token": token, "tipo": "clientes", "nombre": "Clientes.csv"})
+    assert r.status_code == 200 and "2 nuevas" in r.text
+    assert len(sesion.exec(select(Cliente)).all()) == 2
+
+
+def test_mantenimiento_impresoras(cliente, sesion, tmp_path, monkeypatch):
+    from app import impresion as imp
+    from app.models import ColaImpresion
+    monkeypatch.setattr(imp, "ARCHIVO_CONFIG", tmp_path / "impresoras.json")
+    monkeypatch.setattr(imp, "leer_config", lambda ruta=None: imp.json.loads((tmp_path / "impresoras.json").read_text()) if (tmp_path / "impresoras.json").exists() else {})
+    monkeypatch.setattr(imp, "guardar_config", lambda c, ruta=None: (tmp_path / "impresoras.json").write_text(imp.json.dumps(c)))
+    entrar(cliente, sesion, "Admin", "admin")
+    cliente.post("/mantenimiento/impresoras", data={"nombre": "principal", "tipo": "windows", "destino": "POS-80", "ancho": "48"})
+    r = cliente.get("/mantenimiento")
+    assert "POS-80" in r.text and "Imprimir prueba" in r.text
+    cliente.post("/mantenimiento/impresoras/prueba", data={"nombre": "principal"})
+    t = sesion.exec(select(ColaImpresion)).one()
+    assert t.documento == "prueba" and t.estado == "pendiente"
+    cliente.post(f"/mantenimiento/cola/{t.id}/descartar")
+    sesion.refresh(t)
+    assert t.estado == "descartado"

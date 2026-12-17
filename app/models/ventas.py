@@ -1,7 +1,9 @@
 """Ventas: pedidos, ítems, pagos y turnos de caja."""
 from datetime import datetime
 
-from sqlmodel import Field, SQLModel
+from datetime import date
+
+from sqlmodel import Field, SQLModel, UniqueConstraint
 
 from app.models.base import ahora
 
@@ -50,3 +52,17 @@ class Pago(SQLModel, table=True):
     pedido_id: int = Field(foreign_key="pedidos.id", index=True)
     medio: str  # efectivo | tarjeta | nequi | ...
     valor: int
+
+
+class VentaProductoDia(SQLModel, table=True):
+    """Ventas históricas del CRM anterior: unidades y valor por artículo y día (sin pedidos)."""
+    __tablename__ = "ventas_producto_dia"
+    __table_args__ = (UniqueConstraint("fecha", "articulo", "detalle"),)
+    id: int | None = Field(default=None, primary_key=True)
+    fecha: date = Field(index=True)
+    articulo: str
+    detalle: str = ""  # lo que se escribió en la venta: "SALCHIPAPA   SIN PIÑA"
+    producto_id: int | None = Field(default=None, foreign_key="productos.id", index=True)
+    unidades: float = 0
+    total: int = 0
+    total_con_descuento: int = 0

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block titulo %}Vista previa · Furtivo{% endblock %}
+{% block contenido %}
+<p><a href="/importar">← Importar</a></p>
+<h1>Vista previa: {{ tipo_nombre }}</h1>
+<p class="nota">{{ nombre }}</p>
+{% if not a.valido %}
+  <p class="error">Faltan columnas obligatorias: {{ a.faltan | join(', ') }}. Revisa que sea el export correcto.</p>
+{% else %}
+<div class="tarjetas">
+  <div class="tarjeta"><span>Filas leídas</span><b>{{ a.filas_leidas }}</b></div>
+  <div class="tarjeta"><span>Nuevas</span><b>{{ a.nuevas }}</b></div>
+  <div class="tarjeta"><span>Ya existían (se actualizan)</span><b>{{ a.actualizadas }}</b></div>
+  <div class="tarjeta"><span>Repetidas en el archivo</span><b>{{ a.duplicadas }}</b></div>
+  <div class="tarjeta"><span>Con error (no se importan)</span><b>{{ a.errores | length }}</b></div>
+</div>
+{% if a.resumen %}<ul>{% for k, v in a.resumen.items() %}<li>{{ k }}: <b>{{ v }}</b></li>{% endfor %}</ul>{% endif %}
+
+<h2>Columnas reconocidas</h2>
+<ul>{% for campo, col in a.columnas.items() %}<li>{{ campo }} ← “{{ col }}”</li>{% endfor %}</ul>
+
+<form method="post" action="/importar/confirmar">
+  <input type="hidden" name="token" value="{{ token }}">
+  <input type="hidden" name="tipo" value="{{ a.tipo }}">
+  <input type="hidden" name="nombre" value="{{ nombre }}">
+  <button>Confirmar e importar</button>
+</form>
+
+<h2>Primeras filas</h2>
+<table>
+  {% if a.muestra %}<thead><tr>{% for k in a.muestra[0].keys() %}<th>{{ k }}</th>{% endfor %}</tr></thead>{% endif %}
+  <tbody>{% for r in a.muestra %}<tr>{% for v in r.values() %}<td>{{ v if v is not none else '—' }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+
+{% if a.errores %}<h2>Errores ({{ a.errores | length }})</h2><ul>{% for e in a.errores[:100] %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+{% for tema, items in a.avisos.items() %}
+  <h2>{{ tema }} ({{ items | length }})</h2>
+  <ul>{% for i in items[:100] %}<li>{{ i }}</li>{% endfor %}</ul>
+{% endfor %}
+{% endif %}
+{% endblock %}

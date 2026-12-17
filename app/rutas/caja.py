@@ -7,8 +7,9 @@ from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app import ventas as v
+from app.impresion import datos_comprobante, encolar
 from app.db import obtener_sesion
-from app.models import Categoria, Modificador, Pedido, Producto, TurnoCaja
+from app.models import Categoria, Modificador, Pago, Pedido, PedidoItem, Producto
 from app.seguridad import requiere, solo_admin
 from app.web import a_entero_pesos, render
 
@@ -114,3 +115,15 @@ def anular(pedido_id: int, sesion: Session = Depends(obtener_sesion), usuario=De
     except v.ErrorVenta:
         pass
     return RedirectResponse(f"/pedidos/{pedido_id}", 303)
+
+
+@router.post("/pedidos/{pedido_id}/comprobante")
+def comprobante(pedido_id: int, sesion: Session = Depends(obtener_sesion), usuario=Depends(requiere("caja"))):
+    p = sesion.get(Pedido, pedido_id)
+    if p is None:
+        raise HTTPException(404)
+    items = sesion.exec(select(PedidoItem).where(PedidoItem.pedido_id == p.id)).all()
+    pagos = sesion.exec(select(Pago).where(Pago.pedido_id == p.id)).all()
+    encolar(sesion, "comprobante", datos_comprobante(p, items, pagos), pedido_id=p.id)
+    sesion.commit()
+    return {"ok": True}

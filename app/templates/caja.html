@@ -20,7 +20,8 @@
     <button id="cobrar" class="grande">Cobrar</button>
     <button id="limpiar" class="secundario">Vaciar</button>
     <p id="mensaje"></p>
-    <p class="nota">Turno abierto desde {{ turno.apertura.strftime('%H:%M') }} · <a href="/caja/turno/cerrar">Cerrar turno</a></p>
+    <button id="comprobante" class="secundario" hidden>Imprimir comprobante</button>
+    <p class="nota">Turno abierto desde {{ (turno.apertura | local).strftime('%H:%M') }} · <a href="/caja/turno/cerrar">Cerrar turno</a></p>
   </aside>
 </div>
 
@@ -38,6 +39,7 @@ const MENU = {{ menu_json | safe }};
 const pesos = v => (v < 0 ? "-" : "") + "$" + Math.abs(Math.round(v)).toLocaleString("es-CO");
 const entero = t => parseInt(String(t || "").replace(/[^\d]/g, "")) || 0;
 let lineas = [];
+let ultimoPedido = null;
 
 function pintarMenu() {
   const cont = document.getElementById("menu");
@@ -140,9 +142,18 @@ document.getElementById("cobrar").onclick = async () => {
   const r = await fetch("/caja/pedidos", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(cuerpo)});
   const datos = await r.json();
   if (!r.ok) { msg.className = "error"; msg.textContent = datos.error || "No se pudo guardar"; return; }
+  ultimoPedido = datos.id;
+  document.getElementById("comprobante").hidden = false;
   msg.className = "aviso";
   msg.textContent = `Pedido #${datos.numero} enviado a cocina` + (datos.cambio ? ` · Cambio ${pesos(datos.cambio)}` : "");
   limpiar();
+};
+
+document.getElementById("comprobante").onclick = async () => {
+  if (!ultimoPedido) return;
+  await fetch(`/caja/pedidos/${ultimoPedido}/comprobante`, {method: "POST"});
+  document.getElementById("comprobante").hidden = true;
+  document.getElementById("mensaje").textContent += " · Comprobante enviado a la impresora";
 };
 
 pintarMenu();

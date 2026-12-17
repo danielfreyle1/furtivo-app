@@ -14,7 +14,8 @@ Arquitectura y roadmap: documento "Furtivo: arquitectura local y roadmap por fas
 - [x] Cálculos financieros de Airtable en Python (`app/finanzas.py`), con pruebas
 - [x] Migración repetible desde Airtable, solo lectura (`scripts/migrar_airtable.py`)
 - [x] Panel de finanzas por mes y reparto entre socios (`/finanzas`)
-- [ ] Importador de CSV del CRM (falta un CSV de muestra)
+- [x] Importador de CSV del CRM (ventas por artículo y clientes) con vista previa, columnas
+      reconocidas, duplicados, errores y comparación contra los cierres diarios (`/importar`)
 
 **Fase 1B (en curso): panel administrativo**
 
@@ -23,7 +24,7 @@ Arquitectura y roadmap: documento "Furtivo: arquitectura local y roadmap por fas
 - [x] Clientes con búsqueda en vivo y consentimiento de datos (Ley 1581)
 - [x] Historial de pedidos con filtros por fecha, tipo, estado y cliente
 - [x] Mantenimiento: respaldo, restauración y registro de errores
-- [ ] Prueba de impresora (Fase 1D, falta marca y modelo)
+- [x] Prueba de impresora y cola de impresión (Mantenimiento)
 
 **Fase 1C (en curso): pedidos y comandas**
 
@@ -31,8 +32,31 @@ Arquitectura y roadmap: documento "Furtivo: arquitectura local y roadmap por fas
 - [x] Pantalla de caja táctil: productos por categoría, modificadores, notas, tipo de pedido,
       cobro con varios medios de pago y cálculo del cambio (doble clic en un medio pone el total)
 - [x] Pantalla de cocina que se actualiza cada segundo: recibido → en preparación → listo → entregado
-- [x] Cada pedido deja su comanda en la cola de impresión (se imprimirá en la Fase 1D)
+- [x] Cada pedido deja su comanda en la cola de impresión
 - [x] Anulación de pedidos (solo admin)
+
+**Fase 1D: impresión**
+
+- [x] Comanda (sin precios, letra grande), comprobante para el cliente y cierre de caja en ESC/POS
+- [x] Cola guardada en la base: si la impresora está apagada o sin papel, el documento espera y se
+      reintenta solo cada 2 segundos, en orden (probado con 100 pedidos apagando la impresora a mitad)
+- [x] Enrutamiento por categoría (ej. categoría con impresora "cocina")
+- [x] Conexión por impresora de Windows (térmica USB con driver), red, USB directo o archivo de prueba
+
+## Configurar la impresora térmica USB
+
+1. Conéctala e instala su driver en Windows (viene en el CD o en la página del fabricante).
+   Debe aparecer en Configuración → Bluetooth y dispositivos → Impresoras.
+2. En la app: Mantenimiento → Impresoras. Nombre `principal`, conexión `windows`, y en destino
+   el nombre exacto de la impresora (la app sugiere las que encuentra). Papel 80 mm o 58 mm.
+3. Pulsa "Imprimir prueba".
+
+## Importar los CSV del CRM
+
+En la app: Importar → elige el archivo → revisa la vista previa → Confirmar.
+O por consola: `python -m scripts.importar_crm Venta_articulos.csv --guardar`.
+Los productos que aparecen en las ventas se crean en el catálogo **inactivos**, con el precio
+más frecuente de su último mes: revisa nombre, precio y categoría antes de activarlos.
 
 ## Instalar en Windows (una sola vez)
 
@@ -92,9 +116,12 @@ app/
   rutas/             páginas: acceso, finanzas, catálogo, clientes, pedidos, usuarios, mantenimiento
   seguridad.py       PIN y permisos por rol
   mantenimiento.py   respaldos y registro de errores
+  importador_crm.py  lectura y limpieza de los CSV del CRM
+  impresion.py       formato ESC/POS, cola y envío a la impresora
+  ventas.py          turnos, pedidos, pagos y estados de cocina
   main.py            arranque de la app web
 alembic/             cambios de estructura de la base, versionados
-scripts/             crear_base, migrar_airtable
+scripts/             crear_base, migrar_airtable, importar_crm
 ajustes/             decisiones manuales para la migración (CSV)
 datos/               base SQLite y archivos (no se sube a GitHub)
 tests/

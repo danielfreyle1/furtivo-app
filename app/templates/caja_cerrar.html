@@ -2,7 +2,7 @@
 {% block titulo %}Cerrar turno · Furtivo{% endblock %}
 {% block contenido %}
 <h1>Cerrar turno</h1>
-<p>Abierto {{ turno.apertura.strftime('%Y-%m-%d %H:%M') }} · {{ n_pedidos }} pedidos · {{ total | pesos }}</p>
+<p>Abierto {{ (turno.apertura | local).strftime('%Y-%m-%d %H:%M') }} · {{ n_pedidos }} pedidos · {{ total | pesos }}</p>
 <table>
   <thead><tr><th>Medio de pago</th><th>Total</th></tr></thead>
   <tbody>

@@ -12,9 +12,10 @@ from sqlalchemy import func
 from sqlmodel import Session, select
 
 from app.models import (
-    Categoria, ColaImpresion, Modificador, Pago, Pedido, PedidoItem, Producto, TurnoCaja, ahora,
+    Categoria, Modificador, Pago, Pedido, PedidoItem, Producto, TurnoCaja, ahora,
 )
-from app.models.base import ZONA
+from app.impresion import encolar
+from app.models.base import ZONA, local
 
 MEDIOS_PAGO = ("efectivo", "tarjeta", "nequi", "daviplata", "transferencia")
 TIPOS = ("mesa", "llevar", "domicilio")
@@ -57,6 +58,11 @@ def cerrar_turno(sesion: Session, turno: TurnoCaja) -> dict[str, int]:
     turno.cierre = ahora()
     turno.totales_json = json.dumps(totales)
     sesion.add(turno)
+    n = sesion.exec(select(func.count(Pedido.id)).where(Pedido.turno_id == turno.id, Pedido.estado != "anulado")).one()
+    encolar(sesion, "cierre_caja", {
+        "apertura": local(turno.apertura).strftime("%Y-%m-%d %H:%M"), "cierre": local(turno.cierre).strftime("%Y-%m-%d %H:%M"),
+        "totales": totales, "base": turno.base, "efectivo_esperado": turno.base + totales.get("efectivo", 0),
+        "pedidos": n})
     sesion.commit()
     return totales
 
@@ -141,9 +147,14 @@ def crear_pedido(sesion: Session, turno: TurnoCaja, items: list[ItemSolicitado],
             restante_cambio -= descuento
         if valor:
             sesion.add(Pago(pedido_id=pedido.id, medio=p.medio, valor=valor))
-    sesion.add(ColaImpresion(documento="comanda", pedido_id=pedido.id, contenido_json=json.dumps({
-        "numero": pedido.numero, "hora": pedido.fecha_hora.strftime("%H:%M"), "tipo": tipo,
-        "mesa": pedido.mesa, "items": comanda}, ensure_ascii=False)))
+    # Una comanda por impresora (enrutamiento por categoría); sin destino va a la principal
+    por_impresora: dict[str, list] = {}
+    for c in comanda:
+        por_impresora.setdefault(c.pop("impresora") or "principal", []).append(c)
+    for impresora, lista in por_impresora.items():
+        encolar(sesion, "comanda", {"numero": pedido.numero, "hora": local(pedido.fecha_hora).strftime("%H:%M"),
+                                    "tipo": tipo, "mesa": pedido.mesa, "items": lista},
+                impresora=impresora, pedido_id=pedido.id)
     sesion.commit()
     sesion.refresh(pedido)
     pedido._cambio = cambio  # para mostrarlo en caja

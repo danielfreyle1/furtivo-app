@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block titulo %}Importación · Furtivo{% endblock %}
+{% block contenido %}
+<p><a href="/importar">← Importar</a></p>
+<h1>Importación del {{ (imp.fecha | local).strftime('%Y-%m-%d %H:%M') }}</h1>
+<p>{{ imp.archivo or '' }} · {{ imp.insertadas }} nuevas · {{ imp.actualizadas }} actualizadas · {{ imp.errores }} con error</p>
+<pre class="registro">{{ imp.detalle }}</pre>
+{% endblock %}

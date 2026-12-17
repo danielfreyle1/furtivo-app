@@ -17,7 +17,7 @@
   {% for p, c in filas %}
     <tr>
       <td><a href="/pedidos/{{ p.id }}">{{ p.numero }}</a></td>
-      <td>{{ p.fecha_hora.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td>{{ (p.fecha_hora | local).strftime('%Y-%m-%d %H:%M') }}</td>
       <td>{{ p.tipo }}</td><td>{{ p.estado }}</td>
       <td>{{ c.nombre if c else '—' }}</td>
       <td>{{ p.total | pesos }}</td><td>{{ p.origen }}</td>

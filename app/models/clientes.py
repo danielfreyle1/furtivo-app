@@ -11,6 +11,8 @@ class Cliente(SQLModel, table=True):
     telefono: str | None = Field(default=None, index=True)
     direccion: str | None = None
     documento: str | None = None
+    email: str | None = None
+    cumpleanos: date | None = None
     fecha_alta: date | None = None
     # Ley 1581 de 2012 (habeas data)
     consentimiento_datos: bool = False

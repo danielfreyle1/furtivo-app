@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Importar · Furtivo{% endblock %}
+{% block contenido %}
+<h1>Importar datos del CRM</h1>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post" action="/importar" enctype="multipart/form-data" class="caja-estrecha">
+  <label>Archivo CSV <input type="file" name="archivo" accept=".csv,text/csv" required></label>
+  <label>Tipo
+    <select name="tipo">
+      <option value="">Detectar automáticamente</option>
+      {% for k, v in tipos.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}
+    </select>
+  </label>
+  <button>Ver vista previa</button>
+</form>
+<p class="nota">Nada se guarda hasta que confirmes. Importar el mismo archivo otra vez no duplica datos.</p>
+
+<h2>Importaciones anteriores</h2>
+<table>
+  <thead><tr><th>Fecha</th><th>Origen</th><th>Archivo</th><th>Nuevas</th><th>Actualizadas</th><th>Errores</th></tr></thead>
+  <tbody>
+  {% for i in historial %}
+    <tr><td><a href="/importar/{{ i.id }}">{{ (i.fecha | local).strftime('%Y-%m-%d %H:%M') }}</a></td><td>{{ i.origen }}</td>
+      <td>{{ i.archivo or '—' }}</td><td>{{ i.insertadas }}</td><td>{{ i.actualizadas }}</td><td>{{ i.errores }}</td></tr>
+  {% else %}
+    <tr><td colspan="6" class="nota">Todavía no hay importaciones.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
